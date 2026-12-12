@@ -33,9 +33,15 @@ subsequent numbered fixes, applied in filename order on top of Monado commit
 | `0012-pimax-controller-reset-pose-hold.patch` | Cache the latest position-and-orientation-valid controller relation at the application-output boundary. When a fusion reset temporarily produces no relation, hold the last device pose for at most 250 ms with only position/orientation valid bits, zero velocities and no tracked/velocity-valid flags. Live fusion output takes precedence; startup, backwards and expired queries remain invalid. Includes two Rust state-machine regressions. |
 | `0013-constellation-rescue-min-final-blobs.patch` | Raise the independent-rescue post-association minimum from four to five matched blobs. Ordinary optical paths retain their thresholds. Full-chain replay reduced the long-session right-hand total >=200 ms gap time by 5.516665 s and IMU-inconsistent candidates from 8 to 2, with unchanged validation gap counts/times and IMU candidate counts. Explicit `CONSTELLATION_RESCUE_MIN_FINAL_BLOBS=4` restores the former default. |
 | `0014-constellation-adaptive-tracking-tuning.patch` | Raise independent rescue to six final blobs, scale Pimax gyro noise densities by 0.75 in production/replay, and capture speed-adaptive coast damping once per stale interval: 0.05 s below 0.1 m/s, otherwise the configured 0.20 s default. `CONSTELLATION_ADAPTIVE_COAST=0` restores fixed damping. Static and dynamic occlusion replay plus the full-chain build/tests are recorded in `追踪测试结果.md`. |
+| `0015-constellation-multiview-coverage-tuning.patch` | Widen multiview coverage defaults: seed reprojection 6→9 px, joint reprojection 3→6 px, sparse candidate limit 3→4 blobs. Cross-scene replay adds accepted poses and ticks without increasing IMU candidates; small rotation-quality tradeoffs and full 243-cell evidence are recorded in `追踪测试结果.md`. |
+| `0016-constellation-prior-gate-tuning.patch` | Raise the base prior gate from 25°/25 cm to 40°/40 cm while keeping covariance-scaled bounds unchanged. Joint 0015 replay improves coverage and gap time without adding IMU candidates; small position/rotation costs and the 243-cell search are recorded in `追踪测试结果.md`. |
+| `0017-constellation-gap-ambiguity-tuning.patch` | Raise gap-lock ambiguity tolerance from 2 to 5 percentage points. The 729-cell search and three-scene validation improve accepted coverage and gaps without increasing IMU candidates; rotation and jump-candidate tradeoffs are recorded in `追踪测试结果.md`. |
 
-The complete `0001–0014` series has been applied in order to a clean export of
-the pin above; the independently applied and built tracker sources match.
+The complete `0001–0017` series has been applied in order to clean exports of
+the pin above. Each of `0015`, `0016` and `0017` was independently reviewed,
+built with the required service/replay/test targets, passed `constellation|clock`
+7/7, and reproduced its evaluated candidate byte-for-byte with the tuning
+variables unset. The independently applied and built tracker sources match.
 The earlier complete `0001–0012` tree passed the Pimax Rust suite **47/47**,
 including the four `0006` clock tests and the two `0012` reset-hold tests.
 `0013` changes only an existing C++ numeric default, not the Rust sources.
@@ -206,7 +212,7 @@ option.
 | `CONSTELLATION_HEAD_MAX_CM` | 130 | "far" from the origin |
 | `CONSTELLATION_HEAD_HARD_MAX_CM` | 300 | unconditional arm's reach |
 | `CONSTELLATION_MAX_REPROJ_PX` | 7 | solve RMS limit |
-| `CONSTELLATION_PRIOR_GATE_DEG` / `_CM` | 25 / 25 | prior gate |
+| `CONSTELLATION_PRIOR_GATE_DEG` / `_CM` | 40 / 40 | base prior gate; covariance-scaled bounds remain 50° / 45 cm (0016) |
 | `CONSTELLATION_PRIOR_GATE_TILT_DEG` | 30 | gravity-aligned tilt gate |
 | `CONSTELLATION_ESCAPE_STUCK_S` | 2 | rescue without the IMU after this |
 | `CONSTELLATION_ESCAPE_MAX_CM` | 60 | re-anchor distance |
@@ -215,7 +221,7 @@ option.
 | `CONSTELLATION_ESCAPE_HOLD_S` | 5 | relax quality after this |
 | `CONSTELLATION_ESCAPE_COOLDOWN_S` | 3 | between re-anchors |
 | `CONSTELLATION_MATCH_GAP_TOL_PERCENT` | 25 | gap-lock tolerance |
-| `CONSTELLATION_MATCH_GAP_AMBIGUITY_PERCENT` | 2 | reject a lock when the second-best gap run is this close (0 = best wins) |
+| `CONSTELLATION_MATCH_GAP_AMBIGUITY_PERCENT` | 5 | reject a lock when the second-best gap run is this close (0 = best wins; 2 restores the pre-0017 default) |
 | `CONSTELLATION_CROSS_CAMERA_GATE` | 1 | same-exposure cross-camera consistency (0 = off) |
 | `CONSTELLATION_CROSS_CAMERA_MAX_CM` / `_DEG` | 15 / 30 | pose disagreement that triggers cross-camera validation |
 | `CONSTELLATION_CROSS_CAMERA_MARGIN_PX` | 2 | RMS margin when deciding whether the other camera's pose also fits |
@@ -238,10 +244,11 @@ option.
 | `CONSTELLATION_RESCUE_AFTER_SLOW_FAILURE` | 1 | strict independent rescue after slow-search failure (0005) |
 | `CONSTELLATION_RESCUE_CANDIDATE_GUARDS` | 1 | per-candidate ownership and freshness checks (0005) |
 | `CONSTELLATION_MULTICAM_JOINT` | 1 | joint same-exposure refinement after the ordinary cross-camera seed is refused (0007) |
+| `CONSTELLATION_MULTICAM_MIN_BLOBS` / `_MAX_REPROJ_PX` | 2 / 9 | ordinary cross-camera seed minimum blobs and RMS (0015; seed RMS was 6) |
 | `CONSTELLATION_MULTICAM_JOINT_MIN_BLOBS` | 1 | current-view minimum; a single ray requires a full sibling view and >=5 total points (0007; 2 = stricter) |
-| `CONSTELLATION_MULTICAM_JOINT_MAX_REPROJ_PX` | 3 | maximum per-view RMS after joint refinement (0007) |
+| `CONSTELLATION_MULTICAM_JOINT_MAX_REPROJ_PX` | 6 | maximum per-view RMS after joint refinement (0015; 3 restores the former default) |
 | `CONSTELLATION_MULTICAM_JOINT_SPARSE` | 1 | joint recovery when neither camera has an accepted full pose (0008) |
-| `CONSTELLATION_MULTICAM_JOINT_SPARSE_MAX_BLOBS` | 3 | per-view sparse candidate limit (0008; 4 was also replay-tested) |
+| `CONSTELLATION_MULTICAM_JOINT_SPARSE_MAX_BLOBS` | 4 | per-view sparse candidate limit (0015; 3 restores the former default) |
 | `PIMAX_CTRL_IMU_CALIBRATED` | Pimax 1; upstream/stock/beyley 0 when unset | measured per-hand gyro bias/affine calibration (0009); explicit 1 enables either profile, 0 selects raw gyro; measured sample intervals remain in use |
 
 ## Adding a patch

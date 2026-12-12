@@ -79,8 +79,14 @@ Do **not** set `XRT_COMPOSITOR_DESIRED_MODE`.
 | `CONSTELLATION_DEEP_SEARCH_MIN_FAILS` | Shallow failures before deep search | `1` |
 | `CONSTELLATION_PRIOR_LOST_TIMEOUT_MS` | Optical-fix gap after which per-frame gate-sigma inflation starts; Lab range `0`–`5000 ms`, `0` disables inflation | `1000 ms` |
 | `CONSTELLATION_RESCUE_MIN_FINAL_BLOBS` | Minimum finally reassociated LEDs for independent rescue; ordinary optical paths are unchanged | `6` |
+| `CONSTELLATION_MULTICAM_MAX_REPROJ_PX` | Ordinary same-exposure cross-camera seed RMS limit | `9 px` |
+| `CONSTELLATION_MULTICAM_JOINT_MAX_REPROJ_PX` | Per-view RMS limit after joint same-exposure refinement | `6 px` |
+| `CONSTELLATION_MULTICAM_JOINT_SPARSE_MAX_BLOBS` | Per-view sparse candidate limit for joint recovery without an accepted full pose | `4` |
+| `CONSTELLATION_PRIOR_GATE_DEG` / `_CM` | Base prior-gate angle/distance; covariance-scaled bounds remain `50° / 45 cm` | `40° / 40 cm` |
+| `CONSTELLATION_MATCH_GAP_AMBIGUITY_PERCENT` | Reject a gap lock when the second-best run is within this margin; `0` = best run wins, `2` = pre-0017 default | `5` |
 | `CONSTELLATION_ADAPTIVE_COAST` | Capture coast damping once per stale interval: `0.05 s` below `0.1 m/s`, otherwise the configured `CONSTELLATION_DEAD_RECKON_DAMP_S`; `0` restores fixed damping | `1` |
 | `CONSTELLATION_DEAD_RECKON_DAMP_S` | Base/moving-hand coast time constant; optical-fix hold remains `CONSTELLATION_MAX_DEAD_RECKON_S=0.20 s` | `0.20 s` |
+| `CONSTELLATION_DEAD_RECKON_MIN_CM` / `_MAX_CM` | Speed-adaptive coast distance bounds; `_MAX_CM=0` disables the clamp | `5 / 15 cm` |
 | `PIMAX_STICK_DEADZONE` | Thumbstick center dead zone (`0`–`50`%) — **Applies live** | `0` |
 | `PIMAX_HAPTIC_INTENSITY` | Controller vibration gain (`0.0` = muted, `1.0` = stock, up to `1.5` = 150%) — **Applies live** | `1.0` |
 | `PIMAX_VOLUME_KEYS` | Use headset volume buttons for system audio volume (`1` / `0`) — **Applies live** | `1` |

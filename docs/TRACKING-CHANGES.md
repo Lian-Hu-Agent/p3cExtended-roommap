@@ -95,7 +95,7 @@ This page documents the specific changes in this repository that **actually impr
 * **Clean patch:** [`patches/upstream-tracking/monado-constellation/0002`](../patches/upstream-tracking/monado-constellation/0002-t-constellation-reject-optical-solves-far-from-the-d.patch)
 * **Files:** `src/xrt/tracking/constellation/t_constellation_tracker.cpp`, `t_constellation_tracker_internal.hpp`
 * **What stock Monado did:** Every accept path ended in `Camera::pushPose()` without comparing the solve to the device's own fused prior, allowing overlapping mirror-image LED rings to steal each other's blobs and stick there.
-* **What we changed:** Gate `pushPose()` against `device_state.Txr_world_device_prior` (`CONSTELLATION_PRIOR_GATE_DEG=25`, `CONSTELLATION_PRIOR_GATE_CM=25`), bypassed when unseen for longer than `CONSTELLATION_PRIOR_GATE_GAP_MS=500` so occluded controllers can always re-acquire. On rejection, release the claimed blobs and return `false` so callers try fallback paths.
+* **What we changed:** Gate `pushPose()` against `device_state.Txr_world_device_prior` (originally `CONSTELLATION_PRIOR_GATE_DEG=25`, `CONSTELLATION_PRIOR_GATE_CM=25`; local `0016` raises both base values to 40), bypassed when unseen for longer than `CONSTELLATION_PRIOR_GATE_GAP_MS=500` so occluded controllers can always re-acquire. On rejection, release the claimed blobs and return `false` so callers try fallback paths.
 
 ### 5. Drop bogus controller IMU packets
 * **Clean patch:** [`patches/upstream-tracking/monado-pimax-p3c/0006`](../patches/upstream-tracking/monado-pimax-p3c/0006-d-pimax_p3c-drop-placeholder-and-empty-controller-IM.patch) *(combined & stripped from `patches/monado/0036` + `0043`, with no diagnostic counters or stall watchers)*
@@ -249,6 +249,16 @@ single-purpose, troubleshooting-free counterparts under
 * **Final replay:** natural normal position/rotation RMS become 4.471372 mm / 0.832481°. Static 320 ms, 1.2 s and 1.5 s masked position RMS become 4.199697, 6.244845 and 6.479509 mm. Dynamic target masked rows are identical between adaptive and fixed coast; the final dynamic 142102 position/rotation RMS improves to 24.406329 mm / 0.727391°. Validation normal position and several masked rotation p95 values have small regressions, all tabulated in the results.
 * **Rejected alternatives:** fixed strong damping improves static captures but more than doubles the tested moving-hand error; accelerometer anchors improve static replay but worsen high motion; temporal, robust-PnP and raw-IR split changes have no robust net win. Full finite-grid ranges and negative controls are in [`追踪测试结果.md`](../追踪测试结果.md#web-numeric-20261212).
 * **Verification:** complete 0001–0014 applies in order to the pinned base, the full service and replay build, and `constellation|clock` passes 7/7. Final replay uses unset rescue/noise/adaptive environment variables. Real-headset recovery, noise, static/dynamic occlusion and p95/jitter A/B remain pending.
+
+---
+
+## Cross-scene numeric tuning (local `monado/0015`–`0017`, 2026-12-12)
+
+* **Multiview `0015`:** seed RMS 6→9 px, joint RMS 3→6 px and sparse candidates 3→4 improve accepted coverage and ticks without adding IMU candidates. Small rotation RMS/p95 costs are retained. The full 243-cell grid and 18-candidate three-scene validation are in the tracking results.
+* **Prior gate `0016`:** base degree/cm thresholds rise from 25/25 to 40/40 while covariance-scaled bounds remain 50°/45 cm. Joint 0015 replay improves high/natural/raw coverage and gap time without adding IMU candidates; small position/rotation costs are recorded.
+* **Gap ambiguity `0017`:** tolerance rises from 2 to 5 percentage points after a 729-cell search. High/natural/raw accepted rows increase by 3/266/85 and IMU candidates do not increase. Natural rotation and raw jump-candidate tradeoffs are explicit; higher-coverage tol15 candidates were rejected because raw right IMU candidates rose from 4 to 6.
+* **Rejected coast alternatives:** a six-axis 729-cell search and 189 seven-scene candidate replays found no value passing every dynamic, health and static-position gate. The best static candidate improved the holdout composite by about 3.68% but degraded dynamic masked position RMS/p95, so `0014` coast defaults remain `.20/.20/5/15/.10/.05`.
+* **Verification and limits:** each adopted patch has independent clean review, full-chain necessary builds and CTest 7/7, and unset-default accepted/prediction CSVs byte-identical to its candidate. No new environment variable or Lab item was added. Optical references are not independent motion capture and real-headset A/B remains pending. Full values, negative controls and artifact hashes are in [`追踪测试结果.md`](../追踪测试结果.md#numeric-exhaustion-20261212).
 
 ---
 

@@ -3,6 +3,7 @@
 Open work, roughly in priority order. Status of every feature: [FEATURES.md](FEATURES.md).
 
 ## 1. Tracking
+- **Cross-scene numeric tuning:** local `monado/0015`–`0017` adopt multiview coverage, prior-gate and gap-ambiguity values after independent reviews and full-chain replay. A further six-axis coast search completed 729 cells and 189 seven-scene candidate replays but found no dynamically safe improvement. See the [joint tuning results and negative controls](../追踪测试结果.md#numeric-exhaustion-20261212).
 - **Controller offline scheme and finite-grid audit:** the 2026-12-12 pass rechecked upstream proposals and completed explicit temporal, fusion-noise, bias-anchor, coast, raw-IR split and robust-PnP grids. Local `monado/0014` adopts rescue 6, 75% gyro noise densities and speed-selected coast damping; fixed strong damping and the other candidates were rejected. See the [full measurements and negative controls](../追踪测试结果.md#web-numeric-20261212).
 - **Real-headset controller A/B:** verify rescue 5/6, the revised gyro noise, adaptive coast in static and moving occlusions, calibrated p95/jitter, fast swings, long-occlusion recovery and subsequent fusion, `0012` application visibility, close hands, and host-stall/USB catch-up. Offline replay does not replace these checks.
 - **Verify `patch` optical flow + C4 multi-camera seeding on long play sessions** (`monado/0093`, `basalt/0004`).
